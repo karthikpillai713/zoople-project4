@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: project4
+  namespace: project4
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: project4
+  template:
+    metadata:
+      labels:
+        app: project4
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: project4
+          image: docker.io/library/project4:gitops-v1
+          imagePullPolicy: Never
+          command: ["python", "manage.py", "runserver", "0.0.0.0:8001"]
+          ports:
+            - containerPort: 8001
+              protocol: TCP
+          env:
+            - name: DB_HOST
+              value: "172.18.0.2"
+            - name: DB_USER
+              value: "project4user"
+            - name: DB_NAME
+              value: "complaint_db"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: project4-secrets
+                  key: DB_PASSWORD
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: project4-secrets
+                  key: DJANGO_SECRET_KEY
+            - name: DJANGO_DEBUG
+              value: "False"
+          readinessProbe:
+            tcpSocket:
+              port: 8001
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8001
+            initialDelaySeconds: 40
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
